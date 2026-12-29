@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatGPT Message Flow Simulator</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--card:#f3f4f6;--line:#d1d5db;--on:#d1fae5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--card:#1e1e1e;--line:#444;--on:#064e3b;color-scheme:dark}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:600px;margin:auto;padding:16px}
+input,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+input{flex:1;min-width:0}
+.s{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;background:var(--card);opacity:.4;overflow-wrap:anywhere}
+.s.on{opacity:1;background:var(--on)}
+.s p{margin:4px 0 0;font-size:14px}
+#scene{perspective:900px;padding:10px 24px}
+#stages{transform-style:preserve-3d;transform:rotateX(12deg) rotateY(var(--ry,-20deg))}
+.s{box-shadow:6px 6px 0 var(--line);transition:transform .5s,opacity .5s}
+.s.now{transform:translateZ(60px)}
+</style>
+</head>
+<body>
+<h2>Message Flow Simulator</h2>
+<p>A demo only. It is not connected to a real AI model.</p>
+<div class="row"><input id="msg" value="Hello there" aria-label="Your message"><button id="send">Send</button></div>
+<label>Rotate 3D view <input type="range" id="rot" min="-35" max="35" value="-20"></label>
+<div id="scene"><div id="stages"></div></div>
+<div class="row"><button id="next">Next step</button><button id="auto">Auto play</button><button id="reset">Reset</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const names=["User message","Tokenizer","Embeddings","Transformer (attention)","Predict next token","Detokenize","Response"];
+let cur=-1,timer=null,data=[];
+function build(){
+  const m=$("msg").value.trim()||"Hello there";
+  const t=m.match(/\S{1,4}/g);
+  const nums=t.map(x=>"["+(x.charCodeAt(0)%100/100).toFixed(2)+", …]").join(" ");
+  const reply='Sure, here is a demo reply to: "'+m+'"';
+  data=[m,t.join(" | "),nums,"Tokens look at each other to understand context",reply.split(" ").join(" → "),"Tokens are joined back into text",reply];
+}
+function render(){
+  $("stages").replaceChildren(...names.map((n,i)=>{
+    const d=document.createElement("div");d.className="s"+(i<=cur?" on":"")+(i===cur?" now":"");
+    const h=document.createElement("strong");h.textContent=(i+1)+". "+n;d.append(h);
+    if(i<=cur){const p=document.createElement("p");p.textContent=data[i];d.append(p);}
+    return d;
+  }));
+}
+function stop(){clearInterval(timer);timer=null;$("auto").textContent="Auto play";}
+function reset(){stop();cur=-1;build();render();}
+function step(){if(cur<names.length-1){cur++;render();}if(cur===names.length-1)stop();}
+function play(){stop();timer=setInterval(step,1000);$("auto").textContent="Pause";}
+$("send").onclick=()=>{reset();step();play();};
+$("next").onclick=()=>{stop();step();};
+$("auto").onclick=()=>{if(timer)return stop();if(cur===names.length-1)reset();play();};
+$("reset").onclick=reset;
+$("msg").onkeydown=e=>{if(e.key==="Enter")$("send").click();};
+$("msg").oninput=reset;
+$("rot").oninput=e=>$("stages").style.setProperty("--ry",e.target.value+"deg");
+reset();
+</script>
+</body>
+</html>
